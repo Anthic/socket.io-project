@@ -1,78 +1,63 @@
 import { Request, Response } from "express";
 import httpStatus from "http-status";
-import config from "../../../config";
-import { paginationFields } from "../../../constants/pagination";
 import catchAsync from "../../../shared/catchAsync";
-import pick from "../../../shared/pick";
 import sendResponse from "../../../shared/sendResponse";
 import { UserService } from "./user.service";
+import { UserStatus } from "@prisma/client";
 
+// Create a new user
 const createUser = catchAsync(async (req: Request, res: Response) => {
   const result = await UserService.createUser(req.body);
-
   sendResponse(res, {
-    statusCode: httpStatus.OK,
     success: true,
-    message: "Check your email for OTP to verify your account",
+    statusCode: httpStatus.CREATED,
+    message: "User created successfully",
     data: result,
   });
 });
 
+// Social login / create social user
 const createSocialUser = catchAsync(async (req: Request, res: Response) => {
   const result = await UserService.createSocialUser(req.body);
-
   sendResponse(res, {
-    statusCode: httpStatus.OK,
     success: true,
-    message: "Social user created successfully",
+    statusCode: httpStatus.OK,
+    message: "Social login successful",
     data: result,
   });
 });
 
+// Update user details
 const updateUser = catchAsync(async (req: Request, res: Response) => {
-  const userId = req.user?.id;
-  const data = req.body.data ? JSON.parse(req.body.data) : req.body;
-  const file = req.file;
-
-  const payload = {
-    ...data,
-    image: file ? `${config.url.image_url}/${file.filename}` : undefined,
-  };
-
-  const result = await UserService.updateUser(payload, userId);
-
+  const userId = req.params.id;
+  const result = await UserService.updateUser(req.body, userId);
   sendResponse(res, {
-    statusCode: httpStatus.OK,
     success: true,
+    statusCode: httpStatus.OK,
     message: "User updated successfully",
     data: result,
   });
 });
 
-const allUsers = catchAsync(async (req: Request, res: Response) => {
-  const options = pick(req.query, paginationFields);
-  const filters = pick(req.query, ["searchTerm"]);
-
-  const result = await UserService.allUsers(filters, options);
-
+// Get all users (no pagination)
+const getAllUsers = catchAsync(async (_req: Request, res: Response) => {
+  const users = await UserService.allUsers();
   sendResponse(res, {
-    statusCode: httpStatus.OK,
     success: true,
-    message: "All users retrieved successfully",
-    meta: result.meta,
-    data: result.data,
+    statusCode: httpStatus.OK,
+    message: "Users retrieved successfully",
+    data: users,
   });
 });
 
+// Update user status (Active / Deleted / etc.)
 const updateStatus = catchAsync(async (req: Request, res: Response) => {
   const userId = req.params.id;
-  const status = req.body.status;
-
+  const { status } = req.body as { status: UserStatus };
   const result = await UserService.updateStatus(userId, status);
-
   sendResponse(res, {
-    statusCode: httpStatus.OK,
     success: true,
+    statusCode: httpStatus.OK,
     message: "User status updated successfully",
     data: result,
   });
@@ -82,6 +67,6 @@ export const UserController = {
   createUser,
   createSocialUser,
   updateUser,
-  allUsers,
+  getAllUsers,
   updateStatus,
 };

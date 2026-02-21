@@ -1,4 +1,4 @@
-// datasource and generator setup
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -19,6 +19,16 @@ enum UserStatus {
   DELETED
 }
 
+enum RoomStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+enum ParticipantRole {
+  WRITER
+  READER
+  MODERATOR
+}
 model User {
   id String @id @default(cuid())
 
@@ -49,9 +59,73 @@ model User {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
+  // Relations
+  createdRooms     StoryRoom[]       @relation("RoomCreator")
+  roomParticipants RoomParticipant[]
+  storyLines       StoryLine[]
+
   @@map("users")
 }
 
+model StoryRoom {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      RoomStatus @default(ACTIVE)
+  
+  creatorId   String
+  creator     User       @relation("RoomCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  maxParticipants Int?      @default(10)
+  isPublic        Boolean   @default(true)
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  participants RoomParticipant[]
+  storyLines   StoryLine[]
+
+  @@map("story_rooms")
+}
+
+model RoomParticipant {
+  id       String   @id @default(cuid())
+  
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  roomId   String
+  room     StoryRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+   role     ParticipantRole @default(WRITER)
+  joinedAt DateTime @default(now())
+  leftAt   DateTime?
+  isActive Boolean  @default(true)
+  
+  @@unique([userId, roomId])
+  @@map("room_participants")
+}
+
+model StoryLine {
+  id           String    @id @default(cuid())
+  content      String    @db.Text
+  lineNumber   Int
+  
+  roomId       String
+  room         StoryRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  
+  authorId     String
+  author       User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  isAIGenerated Boolean  @default(false)
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([roomId, lineNumber])
+  @@index([roomId, lineNumber])
+  @@map("story_lines")
+}
 
 model Test {
   id String @id @default(cuid())

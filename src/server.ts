@@ -1,6 +1,8 @@
 import { Server } from "http";
 import app from "./app";
 import config from "./config";
+import { initializeSocket } from "./socket/socket";
+import logger from "./utils/logger";
 
 let server: Server;
 
@@ -8,10 +10,16 @@ let server: Server;
 function main() {
   try {
     server = app.listen(config.port, () => {
-      console.log("Server is running on port", config.port);
+      logger.info(`Server is running on port ${config.port}`);
+      logger.info(` Environment: ${config.env || "development"}`);
     });
+
+    // Initialize Socket.io with JWT authentication
+    initializeSocket(server);
+    logger.info(" Socket.io initialized with JWT authentication");
   } catch (error) {
-    console.log(error);
+    logger.error(" Failed to start server:", error);
+    process.exit(1);
   }
 }
 
@@ -19,7 +27,7 @@ function main() {
 main();
 
 process.on("unhandledRejection", (err) => {
-  console.log(`😈 unahandledRejection is detected , shutting down ...`, err);
+  logger.error(` unhandledRejection detected, shutting down...`, err);
   if (server) {
     server.close(() => {
       process.exit(1);
@@ -28,7 +36,7 @@ process.on("unhandledRejection", (err) => {
   process.exit(1);
 });
 
-process.on("uncaughtException", () => {
-  console.log(`😈 uncaughtException is detected , shutting down ...`);
+process.on("uncaughtException", (err) => {
+  logger.error(` uncaughtException detected, shutting down...`, err);
   process.exit(1);
 });

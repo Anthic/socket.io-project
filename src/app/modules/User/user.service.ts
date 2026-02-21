@@ -5,11 +5,8 @@ import config from "../../../config";
 import { otpEmail } from "../../../emails/otpEmail";
 import ApiError from "../../../errors/ApiErrors";
 import emailSender from "../../../helpars/emailSender/emailSender";
-import stripe from "../../../helpars/stripe/stripe";
-import { IPaginationOptions } from "../../../interfaces/paginations";
 import prisma from "../../../shared/prisma";
 import { jwtHelpers } from "../../../utils/jwtHelpers";
-import { paginationHelpers } from "../../../utils/paginationHelper";
 import { hashPassword } from "../../../utils/passwordHelpers";
 import { TSocialUser, TUser } from "./user.interface";
 
@@ -25,10 +22,7 @@ const createUser = async (payload: TUser) => {
     );
   }
 
-  if (
-    !payload.privacyPolicyAccepted &&
-    payload.privacyPolicyAccepted === false
-  ) {
+  if (!payload.privacyPolicyAccepted) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
       "You must accept the privacy policy to register"
@@ -36,9 +30,7 @@ const createUser = async (payload: TUser) => {
   }
 
   const isUser = await prisma.user.findUnique({
-    where: {
-      email: payload.email,
-    },
+    where: { email: payload.email },
   });
 
   if (isUser) {
@@ -48,18 +40,6 @@ const createUser = async (payload: TUser) => {
   const hashedPassword = await hashPassword(payload.password);
   const randomOtp = Math.floor(100000 + Math.random() * 900000).toString();
   const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
-
-  const customer = await stripe.customers.create({
-    email: payload.email,
-    metadata: { email: payload.email },
-  });
-
-  if (!customer.id) {
-    throw new ApiError(
-      httpStatus.INTERNAL_SERVER_ERROR,
-      "Failed to create customer"
-    );
-  }
 
   const user = await prisma.user.create({
     data: {
@@ -71,12 +51,10 @@ const createUser = async (payload: TUser) => {
       otp: randomOtp,
       otpExpiresAt: otpExpiry,
       privacyPolicyAccepted: payload.privacyPolicyAccepted,
-      stripeCustomerId: customer.id,
     },
   });
 
   const html = otpEmail(randomOtp);
-
   await emailSender("OTP", user.email, html);
 
   return {
@@ -99,123 +77,60 @@ const createSocialUser = async (payload: TSocialUser) => {
     }
 
     const accessToken = jwtHelpers.generateToken(
-      {
-        id: isUser.id,
-        email: isUser.email,
-        role: isUser.role,
-      },
+      { id: isUser.id, email: isUser.email, role: isUser.role },
       config.jwt.jwt_secret as Secret,
       config.jwt.expires_in as string
     );
 
     const refreshToken = jwtHelpers.generateToken(
-      {
-        id: isUser.id,
-        email: isUser.email,
-        role: isUser.role,
-      },
+      { id: isUser.id, email: isUser.email, role: isUser.role },
       config.jwt.refresh_token_secret as Secret,
       config.jwt.refresh_token_expires_in as string
     );
 
     await prisma.user.update({
       where: { id: isUser.id },
-      data: {
-        accessToken: accessToken,
-        refreshToken: refreshToken,
-      },
+      data: { accessToken, refreshToken },
     });
 
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: isUser.id,
-        firstName: isUser.firstName,
-        lastName: isUser.lastName,
-        email: isUser.email,
-        role: isUser.role,
-        image: isUser.image,
-        phoneNumber: isUser.phoneNumber,
-        dateOfBirth: isUser.dateOfBirth,
-        address: isUser.address,
-      },
-    };
+    return { accessToken, refreshToken, user: isUser };
   }
 
   const nameParts = payload.name.split(" ");
   const firstName = nameParts[0];
   const lastName = nameParts.slice(1).join(" ") || undefined;
 
-  const customer = await stripe.customers.create({
-    email: payload.email,
-    metadata: { email: payload.email },
-  });
-
-  if (!customer.id) {
-    throw new ApiError(
-      httpStatus.INTERNAL_SERVER_ERROR,
-      "Failed to create customer"
-    );
-  }
-
   const user = await prisma.user.create({
     data: {
-      firstName: firstName,
-      lastName: lastName,
+      firstName,
+      lastName,
       email: payload.email,
       image: payload.image,
       role: UserRole.USER,
       isVerified: true,
       provider: payload.provider,
       privacyPolicyAccepted: true,
-      stripeCustomerId: customer.id,
     },
   });
 
   const accessToken = jwtHelpers.generateToken(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    },
+    { id: user.id, email: user.email, role: user.role },
     config.jwt.jwt_secret as Secret,
     config.jwt.expires_in as string
   );
 
   const refreshToken = jwtHelpers.generateToken(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    },
+    { id: user.id, email: user.email, role: user.role },
     config.jwt.refresh_token_secret as Secret,
     config.jwt.refresh_token_expires_in as string
   );
 
   await prisma.user.update({
     where: { id: user.id },
-    data: {
-      accessToken: accessToken,
-      refreshToken: refreshToken,
-    },
+    data: { accessToken, refreshToken },
   });
 
-  return {
-    accessToken,
-    refreshToken,
-    user: {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      email: user.email,
-      role: user.role,
-      image: user.image,
-      phoneNumber: user.phoneNumber,
-      dateOfBirth: user.dateOfBirth,
-      address: user.address,
-    },
-  };
+  return { accessToken, refreshToken, user };
 };
 
 const updateUser = async (payload: Partial<TUser>, userId: string) => {
@@ -225,59 +140,19 @@ const updateUser = async (payload: Partial<TUser>, userId: string) => {
 
   const updateUser = await prisma.user.update({
     where: { id: userId },
-    data: {
-      ...payload,
-    },
+    data: { ...payload },
   });
 
   if (!updateUser) {
     throw new ApiError(httpStatus.NOT_FOUND, "User not found");
   }
 
-  return {
-    id: updateUser.id,
-    firstName: updateUser.firstName,
-    lastName: updateUser.lastName,
-    email: updateUser.email,
-    role: updateUser.role,
-    image: updateUser.image,
-    phoneNumber: updateUser.phoneNumber,
-    dateOfBirth: updateUser.dateOfBirth,
-    address: updateUser.address,
-  };
+  return updateUser;
 };
 
-const allUsers = async (
-  filters: {
-    searchTerm?: string;
-  },
-  options: IPaginationOptions
-) => {
-  const { limit, page, skip, sortBy, sortOrder } =
-    paginationHelpers.calculatePagination(options);
-  const { searchTerm } = filters;
-
-  const andConditions: any[] = [];
-
-  if (searchTerm) {
-    andConditions.push({
-      OR: [
-        { firstName: { contains: searchTerm, mode: "insensitive" } },
-        { lastName: { contains: searchTerm, mode: "insensitive" } },
-        { email: { contains: searchTerm, mode: "insensitive" } },
-      ],
-    });
-  }
-
-  const whereConditions =
-    andConditions.length > 0 ? { AND: andConditions } : {};
-
+const allUsers = async () => {
   const users = await prisma.user.findMany({
-    where: {
-      ...whereConditions,
-      role: UserRole.USER,
-      status: { not: UserStatus.DELETED },
-    },
+    where: { role: UserRole.USER, status: { not: UserStatus.DELETED } },
     select: {
       id: true,
       firstName: true,
@@ -293,31 +168,10 @@ const allUsers = async (
       isVerified: true,
       status: true,
     },
-    skip,
-    take: limit,
-    orderBy:
-      sortBy && sortOrder
-        ? { [sortBy]: sortOrder }
-        : {
-            createdAt: "desc",
-          },
+    orderBy: { createdAt: "desc" },
   });
 
-  const total = await prisma.user.count({
-    where: {
-      ...whereConditions,
-      role: UserRole.USER,
-    },
-  });
-
-  return {
-    meta: {
-      page,
-      limit,
-      total,
-    },
-    data: users,
-  };
+  return users;
 };
 
 const updateStatus = async (userId: string, status: UserStatus) => {
@@ -334,14 +188,7 @@ const updateStatus = async (userId: string, status: UserStatus) => {
     throw new ApiError(httpStatus.NOT_FOUND, "User not found");
   }
 
-  return {
-    id: user.id,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    email: user.email,
-    role: user.role,
-    status: user.status,
-  };
+  return user;
 };
 
 export const UserService = {
