@@ -3,6 +3,7 @@ import { Server, Socket } from "socket.io";
 import prisma from "../../shared/prisma";
 import logger from "../../utils/logger";
 import { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "../soket.types";
+import { processAIEvent } from "../../AI/storyEventGenerator";
 
 type TypedServer = Server<
   ClientToServerEvents,
@@ -84,6 +85,48 @@ export const registerStoryHandlers = (io: TypedServer, socket: TypedSocket) => {
 
       // Broadcast to others in room
       socket.to(roomId).emit("new-story-line", storyLine);
+
+      // ───────────────────────────────────────────
+      // AI EVENT INJECTION
+      // processAIEvent returns null (no event) or a string (plot twist)
+      // Inner try-catch ensures AI failure never breaks the main flow
+      // ───────────────────────────────────────────
+      try {
+        const aiEvent = processAIEvent(lineNumber);
+
+        if (aiEvent) {
+          // Fresh line number নাও — race condition avoid করতে
+          const lastLineAfterWrite = await prisma.storyLine.findFirst({
+            where: { roomId },
+            orderBy: { lineNumber: "desc" },
+          });
+          const aiLineNumber = (lastLineAfterWrite?.lineNumber || 0) + 1;
+
+          // AI line DB তে save করো
+          await prisma.storyLine.create({
+            data: {
+              content: aiEvent,
+              lineNumber: aiLineNumber,
+              authorId: userId,  // system user হিসেবে current user id
+              roomId,
+              isAIGenerated: true, // এই flag দিয়ে frontend AI line চিনবে
+            },
+          });
+
+          // Room এর সবাইকে AI event জানাও (sender সহ)
+          io.to(roomId).emit("ai-event-triggered", {
+            roomId,
+            event: aiEvent,
+            lineNumber: aiLineNumber,
+          });
+
+          logger.info(` AI event triggered in room ${roomId}: "${aiEvent}"`);
+        }
+      } catch (aiError) {
+        // AI error হলেও main story flow affect হবে না
+        logger.error("AI event injection failed (non-critical):", aiError);
+      }
+      // ───────────────────────────────────────────
 
       logger.info(
         `✅ Story line added by ${socket.data.user.email} in room ${roomId}`

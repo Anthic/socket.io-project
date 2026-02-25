@@ -192,24 +192,24 @@ const GlobalErrorHandler = (
         {
           path: "token",
           message:
-            error && "expiredAt" in error && error.expiredAt
+            error && "expiredAt" in error && (error as any).expiredAt
               ? `Token expired at ${new Date(
                   (error as any).expiredAt
                 ).toISOString()}`
               : "Token has expired.",
         },
       ];
+    } else {
+      message = error?.message;
+      errorMessages = error?.message
+        ? [
+            {
+              path: "",
+              message: error?.message,
+            },
+          ]
+        : [];
     }
-
-    message = error?.message;
-    errorMessages = error?.message
-      ? [
-          {
-            path: "",
-            message: error?.message,
-          },
-        ]
-      : [];
   }
 
   // Catch any other error type

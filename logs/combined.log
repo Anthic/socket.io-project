@@ -38,3 +38,38 @@
 {"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-21 15:42:24"}
 {"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-21 15:42:24"}
 {"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-21 15:42:24"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 13:17:44"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 13:17:44"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 13:17:44"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 13:17:44"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:11:26"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:11:26"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 15:11:26"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 15:11:26"}
+{"level":"info","message":"Incoming request: POST /api/v1/auth/register","service":"default-service-name","timestamp":"2026-02-25 15:26:33"}
+{"level":"info","message":"Incoming request: POST /api/v1/auth/register","service":"default-service-name","timestamp":"2026-02-25 15:26:35"}
+{"level":"info","message":"Incoming request: POST /api/v1/user/create-user","service":"default-service-name","timestamp":"2026-02-25 15:27:44"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:31:12"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:31:12"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 15:31:12"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 15:31:12"}
+{"level":"info","message":"Incoming request: POST /api/v1/user/create-user","service":"default-service-name","timestamp":"2026-02-25 15:31:29"}
+{"level":"info","message":"Incoming request: POST /api/v1/user/create-user","service":"default-service-name","timestamp":"2026-02-25 15:33:06"}
+{"level":"info","message":"Incoming request: POST /api/v1/user/create-user","service":"default-service-name","timestamp":"2026-02-25 15:37:01"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:42:30"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:42:30"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 15:42:30"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 15:42:30"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:43:10"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:43:10"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 15:43:10"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 15:43:10"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:44:49"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:44:49"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 15:44:49"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 15:44:49"}
+{"level":"info","message":"Incoming request: POST /api/v1/user/create-user","service":"default-service-name","timestamp":"2026-02-25 15:45:39"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:50:50"}
+{"level":"info","message":" Socket.io initialized with JWT authentication","service":"default-service-name","timestamp":"2026-02-25 15:50:50"}
+{"level":"info","message":"Server is running on port 8000","service":"default-service-name","timestamp":"2026-02-25 15:50:50"}
+{"level":"info","message":" Environment: development","service":"default-service-name","timestamp":"2026-02-25 15:50:50"}
