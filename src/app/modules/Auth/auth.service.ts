@@ -47,7 +47,7 @@ const verifyUserByOTP = async (email: string, otp: string) => {
       role: user.role,
     },
     config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
+    config.jwt.expires_in as string,
   );
 
   const refreshToken = jwtHelpers.generateToken(
@@ -57,7 +57,7 @@ const verifyUserByOTP = async (email: string, otp: string) => {
       role: user.role,
     },
     config.jwt.refresh_token_secret as Secret,
-    config.jwt.refresh_token_expires_in as string
+    config.jwt.refresh_token_expires_in as string,
   );
 
   await prisma.user.update({
@@ -79,7 +79,7 @@ const verifyUserByOTP = async (email: string, otp: string) => {
 const refreshToken = async (refreshToken: string) => {
   const decodedToken = jwtHelpers.verifyToken(
     refreshToken,
-    config.jwt.refresh_token_secret as Secret
+    config.jwt.refresh_token_secret as Secret,
   );
 
   if (!decodedToken) {
@@ -107,7 +107,7 @@ const refreshToken = async (refreshToken: string) => {
       role: user.role,
     },
     config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
+    config.jwt.expires_in as string,
   );
 
   await prisma.user.update({
@@ -125,16 +125,19 @@ const refreshToken = async (refreshToken: string) => {
 const loginUser = async (
   email: string,
   password: string,
-  keepMeLogin?: boolean
+  keepMeLogin?: boolean,
 ) => {
-  const userData = await prisma.user.findUniqueOrThrow({
+  // 🔧 Normalize email to lowercase
+  const normalizedEmail = email.toLowerCase().trim();
+
+  const userData = await prisma.user.findUnique({
     where: {
-      email: email,
+      email: normalizedEmail,
     },
   });
 
   if (!userData) {
-    throw new ApiError(404, "User not found");
+    throw new ApiError(404, "User not found. Please register first.");
   }
 
   if (userData.status === UserStatus.DELETED) {
@@ -147,91 +150,51 @@ const loginUser = async (
 
   const isCorrectPassword: boolean = await comparePassword(
     password,
-    userData.password
+    userData.password,
   );
 
   if (!isCorrectPassword) {
     throw new ApiError(401, "Password is incorrect");
   }
 
-  if (userData?.isVerified === false) {
-    const randomOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
+  // ✅ Direct login without OTP verification
+  const accessToken = jwtHelpers.generateToken(
+    {
+      id: userData.id,
+      email: userData.email,
+      role: userData.role,
+    },
+    config.jwt.jwt_secret as Secret,
+    config.jwt.expires_in as string,
+  );
 
-    await prisma.user.update({
-      where: {
-        id: userData.id,
-      },
-      data: {
-        otp: randomOtp,
-        otpExpiresAt: otpExpiry,
-      },
-    });
+  const refreshToken = jwtHelpers.generateToken(
+    {
+      id: userData.id,
+      email: userData.email,
+      role: userData.role,
+    },
+    config.jwt.refresh_token_secret as Secret,
+    config.jwt.refresh_token_expires_in as string,
+  );
 
-    const html = otpEmail(randomOtp);
+  await prisma.user.update({
+    where: {
+      email: userData.email,
+    },
+    data: {
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    },
+  });
 
-    await emailSender("OTP", userData.email, html);
-
-    return {
-      data: {
-        id: userData.id,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        email: userData.email,
-        role: userData.role,
-      },
-      message:
-        "Please verify your email with the OTP sent to your email address.",
-    };
-  } else {
-    const accessToken = jwtHelpers.generateToken(
-      {
-        id: userData.id,
-        email: userData.email,
-        role: userData.role,
-      },
-      config.jwt.jwt_secret as Secret,
-      config.jwt.expires_in as string
-    );
-
-    // const accessToken = jwtHelpers.generateToken(
-    //   {
-    //     id: userData.id,
-    //     email: userData.email,
-    //     role: userData.role,
-    //   },
-    //   config.jwt.jwt_secret as Secret,
-    //   keepMeLogin as boolean,
-    // );
-
-    const refreshToken = jwtHelpers.generateToken(
-      {
-        id: userData.id,
-        email: userData.email,
-        role: userData.role,
-      },
-      config.jwt.refresh_token_secret as Secret,
-      config.jwt.refresh_token_expires_in as string
-    );
-
-    await prisma.user.update({
-      where: {
-        email: userData.email,
-      },
-      data: {
-        accessToken: accessToken,
-        refreshToken: refreshToken,
-      },
-    });
-
-    return {
-      data: {
-        accessToken,
-        refreshToken,
-      },
-      message: "Login successful",
-    };
-  }
+  return {
+    data: {
+      accessToken,
+      refreshToken,
+    },
+    message: "Login successful",
+  };
 };
 
 // get user profile

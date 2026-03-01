@@ -148,7 +148,7 @@ export const registerRoomHandlers = (io: TypedServer, socket: TypedSocket) => {
     } catch (error) {
       logger.error("Error joining room:", error);
       socket.emit("error", {
-        message: "Failed to join room",
+        message: error instanceof Error ? error.message : "Failed to join room",
         code: "JOIN_ROOM_ERROR",
       });
     }

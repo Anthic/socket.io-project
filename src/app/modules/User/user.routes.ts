@@ -18,4 +18,7 @@ router.patch(
   UserController.updateStatus,
 );
 
+// 🔧 Utility endpoint to normalize all user emails to lowercase
+router.post("/normalize-emails", UserController.normalizeEmails);
+
 export const UserRoutes = router;

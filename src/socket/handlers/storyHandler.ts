@@ -2,7 +2,12 @@ import { Server, Socket } from "socket.io";
 
 import prisma from "../../shared/prisma";
 import logger from "../../utils/logger";
-import { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "../soket.types";
+import {
+  ClientToServerEvents,
+  InterServerEvents,
+  ServerToClientEvents,
+  SocketData,
+} from "../soket.types";
 import { processAIEvent } from "../../AI/storyEventGenerator";
 
 type TypedServer = Server<
@@ -107,7 +112,7 @@ export const registerStoryHandlers = (io: TypedServer, socket: TypedSocket) => {
             data: {
               content: aiEvent,
               lineNumber: aiLineNumber,
-              authorId: userId,  // system user হিসেবে current user id
+              authorId: userId, // system user হিসেবে current user id
               roomId,
               isAIGenerated: true, // এই flag দিয়ে frontend AI line চিনবে
             },
@@ -129,12 +134,13 @@ export const registerStoryHandlers = (io: TypedServer, socket: TypedSocket) => {
       // ───────────────────────────────────────────
 
       logger.info(
-        `✅ Story line added by ${socket.data.user.email} in room ${roomId}`
+        `✅ Story line added by ${socket.data.user.email} in room ${roomId}`,
       );
     } catch (error) {
       logger.error("Error adding story line:", error);
       socket.emit("error", {
-        message: "Failed to add story line",
+        message:
+          error instanceof Error ? error.message : "Failed to add story line",
         code: "ADD_LINE_ERROR",
       });
     }
@@ -198,7 +204,7 @@ export const registerStoryHandlers = (io: TypedServer, socket: TypedSocket) => {
       io.to(roomId).emit("story-line-updated", updatedLine);
 
       logger.info(
-        `✅ Story line updated by ${socket.data.user.email} in room ${roomId}`
+        `✅ Story line updated by ${socket.data.user.email} in room ${roomId}`,
       );
     } catch (error) {
       logger.error("Error updating story line:", error);
@@ -250,7 +256,7 @@ export const registerStoryHandlers = (io: TypedServer, socket: TypedSocket) => {
       io.to(roomId).emit("story-line-deleted", { lineId, roomId });
 
       logger.info(
-        ` Story line deleted by ${socket.data.user.email} in room ${roomId}`
+        ` Story line deleted by ${socket.data.user.email} in room ${roomId}`,
       );
     } catch (error) {
       logger.error("Error deleting story line:", error);

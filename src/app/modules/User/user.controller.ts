@@ -63,10 +63,22 @@ const updateStatus = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+// 🔧 Normalize all user emails to lowercase (utility endpoint)
+const normalizeEmails = catchAsync(async (_req: Request, res: Response) => {
+  const result = await UserService.normalizeAllUserEmails();
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Email normalization completed",
+    data: result,
+  });
+});
+
 export const UserController = {
   createUser,
   createSocialUser,
   updateUser,
   getAllUsers,
   updateStatus,
+  normalizeEmails,
 };

@@ -18,44 +18,70 @@ const createUser = async (payload: TUser) => {
   if (payload?.password.length < 6) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
-      "Password must be at least 6 characters long"
+      "Password must be at least 6 characters long",
     );
   }
 
   if (!payload.privacyPolicyAccepted) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
-      "You must accept the privacy policy to register"
+      "You must accept the privacy policy to register",
     );
   }
 
-  const isUser = await prisma.user.findUnique({
-    where: { email: payload.email },
+  // 🔧 Normalize email to lowercase
+  const normalizedEmail = payload.email.toLowerCase().trim();
+
+  const existingUser = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
   });
 
-  if (isUser) {
-    throw new ApiError(httpStatus.BAD_REQUEST, "User already exists");
+  if (existingUser) {
+    // 🔧 If user exists but is not verified (old data), update and verify them
+    if (!existingUser.isVerified) {
+      const hashedPassword = await hashPassword(payload.password);
+
+      const updatedUser = await prisma.user.update({
+        where: { id: existingUser.id },
+        data: {
+          firstName: payload.firstName,
+          lastName: payload.lastName,
+          password: hashedPassword,
+          isVerified: true,
+          otp: null,
+          otpExpiresAt: null,
+          privacyPolicyAccepted: payload.privacyPolicyAccepted,
+        },
+      });
+
+      return {
+        id: updatedUser.id,
+        firstName: updatedUser.firstName,
+        lastName: updatedUser.lastName,
+        email: updatedUser.email,
+        role: updatedUser.role,
+      };
+    }
+
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      "User already exists with this email. Please login instead.",
+    );
   }
 
   const hashedPassword = await hashPassword(payload.password);
-  const randomOtp = Math.floor(100000 + Math.random() * 900000).toString();
-  const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
 
   const user = await prisma.user.create({
     data: {
       firstName: payload.firstName,
       lastName: payload.lastName,
-      email: payload.email,
+      email: normalizedEmail,
       password: hashedPassword,
       role: UserRole.USER,
-      otp: randomOtp,
-      otpExpiresAt: otpExpiry,
+      isVerified: true, // ✅ Auto-verify users (no OTP needed)
       privacyPolicyAccepted: payload.privacyPolicyAccepted,
     },
   });
-
-  const html = otpEmail(randomOtp);
-  await emailSender("OTP", user.email, html);
 
   return {
     id: user.id,
@@ -79,13 +105,13 @@ const createSocialUser = async (payload: TSocialUser) => {
     const accessToken = jwtHelpers.generateToken(
       { id: isUser.id, email: isUser.email, role: isUser.role },
       config.jwt.jwt_secret as Secret,
-      config.jwt.expires_in as string
+      config.jwt.expires_in as string,
     );
 
     const refreshToken = jwtHelpers.generateToken(
       { id: isUser.id, email: isUser.email, role: isUser.role },
       config.jwt.refresh_token_secret as Secret,
-      config.jwt.refresh_token_expires_in as string
+      config.jwt.refresh_token_expires_in as string,
     );
 
     await prisma.user.update({
@@ -116,13 +142,13 @@ const createSocialUser = async (payload: TSocialUser) => {
   const accessToken = jwtHelpers.generateToken(
     { id: user.id, email: user.email, role: user.role },
     config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
+    config.jwt.expires_in as string,
   );
 
   const refreshToken = jwtHelpers.generateToken(
     { id: user.id, email: user.email, role: user.role },
     config.jwt.refresh_token_secret as Secret,
-    config.jwt.refresh_token_expires_in as string
+    config.jwt.refresh_token_expires_in as string,
   );
 
   await prisma.user.update({
@@ -191,10 +217,40 @@ const updateStatus = async (userId: string, status: UserStatus) => {
   return user;
 };
 
+// 🔧 Normalize all existing user emails to lowercase
+const normalizeAllUserEmails = async () => {
+  const allUsers = await prisma.user.findMany();
+
+  let updated = 0;
+  let skipped = 0;
+
+  for (const user of allUsers) {
+    const normalizedEmail = user.email.toLowerCase().trim();
+
+    if (user.email !== normalizedEmail) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { email: normalizedEmail },
+      });
+      updated++;
+    } else {
+      skipped++;
+    }
+  }
+
+  return {
+    totalUsers: allUsers.length,
+    updated,
+    skipped,
+    message: `Normalized ${updated} emails, ${skipped} were already normalized`,
+  };
+};
+
 export const UserService = {
   createUser,
   createSocialUser,
   updateUser,
   allUsers,
   updateStatus,
+  normalizeAllUserEmails,
 };
