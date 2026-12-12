@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node ./dist/server.js",
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "tsc",
+    "start": "node init && node ./dist/server.js",
+    "dev": "node init && ts-node-dev --respawn --transpile-only src/server.ts",
+    "build": "node init && tsc",
     "test": "echo \"Error: no test specified\" && exit 1",
     "postinstall": "npx prisma generate"
   },
@@ -46,6 +46,7 @@
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.17.23",
     "node-cron": "^3.0.3",
+    "node-fetch": "^3.3.2",
     "nodemailer": "^6.9.15",
     "nodemon": "^3.1.4",
     "openai": "^6.22.0",
